@@ -1,7 +1,6 @@
 # Still Awake (UE5)
 
-Short first-person horror game I made in Unreal Engine 5.9 and C++. It's the remake of my
-[original C++ version](https://github.com/mahirmdmozumder/still-awake) (that one's a software raycaster, no engine).
+Short first-person horror game I made in Unreal Engine 5.9 and C++.
 
 It's 3:07 AM and you're stuck in a nightmare in your old house. Find the bear, the music box and
 the photo, then get out the front door. Something is in the house with you. It only moves when
@@ -51,7 +50,7 @@ WASD move, mouse look, Shift run, E or click to take stuff, Esc pause (Q quits f
 
 - `Source/StillAwake/` - all the gameplay. character + flashlight, the stalker AI, pickups, front door, game mode (states, audio, timer), HUD (all drawn on canvas, no UMG yet)
 - `Scripts/setup_content.py` - makes the base material + material instances and imports the sounds from `RawAudio/`
-- `Scripts/build_house.py` - builds the whole greybox level from the same 24x16 grid as the original. deletes and rebuilds everything tagged SA_Gen so you can rerun it
+- `Scripts/build_house.py` - builds the whole greybox level from a 24x16 grid (the PLAN at the top). deletes and rebuilds everything tagged SA_Gen so you can rerun it
 - `Scripts/make_textures.py` - generates all the wall/floor/ceiling texture sets, blood decals and the eyeball texture into `RawTextures/`. plain python, needs numpy + Pillow (NOT the editor python)
 - `Scripts/setup_surfaces.py` - imports `RawTextures/`, builds the world-aligned surface material, blood decal material, eyeball material, flesh MIs
 - `Scripts/build_creature.py` - the monster meshes (Geometry Script, voxel wrapped) -> `/Game/Creature`

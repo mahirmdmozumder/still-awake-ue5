@@ -1,4 +1,4 @@
-# builds the greybox house from the same floor plan as the original game.
+# builds the greybox house from the floor plan below.
 # everything it spawns is tagged SA_Gen and lives in the Greybox/ outliner folder,
 # so running it again only replaces its own stuff (your own art stays)
 import math
