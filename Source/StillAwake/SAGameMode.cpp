@@ -35,8 +35,7 @@ void ASAGameMode::BeginPlay()
 	for (TActorIterator<ASAStalker> It(GetWorld()); It; ++It) { Stalker = *It; break; }
 	for (TActorIterator<ASAFrontDoor> It(GetWorld()); It; ++It) { Door = *It; break; }
 
-	// had the navmesh just not exist once (level rebuilt from the script) and the thing stood still all game.
-	// house is tiny so just build it if it's missing
+	// navmesh was missing once after rebuilding the level and it just stood there. build if missing
 	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	if (Nav && Stalker)
 	{
@@ -93,6 +92,7 @@ void ASAGameMode::StartGame()
 	Say(TEXT("3:07 AM."), 0.8f, 3.f);
 	Say(TEXT("You can't wake up. Not yet."), 3.8f, 3.4f);
 	Say(TEXT("Find the three things you lost."), 7.4f, 4.2f);
+	//Say(TEXT("Don't look back."), 12.f, 3.f);
 	// TODO make the intro a proper sequence (wake up in bed, camera gets up)
 }
 
@@ -205,7 +205,7 @@ void ASAGameMode::Tick(float DeltaSeconds)
 			SA::Play2D(this, TEXT("Heart"), 0.15f + 0.7f * Fear);
 			HeartT = 1.15f - 0.72f * Fear;
 		}
-		// random house noises, somewhere around you
+		// random noises near you
 		ScareT -= dt;
 		if (ScareT <= 0.f && P)
 		{

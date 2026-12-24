@@ -37,19 +37,19 @@ ASAStalker::ASAStalker()
 	CM->BrakingDecelerationWalking = 8000.f;
 	bUseControllerRotationYaw = false;
 
-	// ~2.5m, starved, hunched, arms down to its knees. origin is capsule center so feet are at -125
+	// ~2.5m. capsule origin is the middle so feet = -125
 	USceneComponent* Root = GetCapsuleComponent();
 	Body = CreateDefaultSubobject<USceneComponent>(TEXT("Body"));
 	Body->SetupAttachment(Root);
-	Body->SetRelativeLocation(FVector(0.f, 0.f, -125.f)); // feet at 0 from here on
+	Body->SetRelativeLocation(FVector(0.f, 0.f, -125.f));
 	CreaturePart(this, Body, TEXT("Body"), TEXT("Flesh"));
 
 	Head = CreateDefaultSubobject<USceneComponent>(TEXT("Head"));
 	Head->SetupAttachment(Body);
-	Head->SetRelativeLocation(FVector(25.f, 0.f, 221.f)); // top of the neck
+	Head->SetRelativeLocation(FVector(25.f, 0.f, 221.f));
 	CreaturePart(this, Head, TEXT("Head"), TEXT("Skull"));
 	CreaturePart(this, Head, TEXT("TeethUp"), TEXT("TeethUp"));
-	// tiny, right at the back of the sockets. you mostly see them when the torch catches them
+	// tiny, deep in the sockets
 	SA::AddPart(this, Head, TEXT("Sphere"), FVector(12.4f, -3.9f, 10.2f), FRotator::ZeroRotator, FVector(0.011f), TEXT("EyeL"));
 	SA::AddPart(this, Head, TEXT("Sphere"), FVector(12.4f, 3.9f, 10.2f), FRotator::ZeroRotator, FVector(0.011f), TEXT("EyeR"));
 
@@ -82,7 +82,7 @@ ASAStalker::ASAStalker()
 void ASAStalker::OnConstruction(const FTransform& Xf)
 {
 	Super::OnConstruction(Xf);
-	// skin: dark, a little bit of sheen so the torch picks out the ribs
+	// dark, bit of sheen so you can see the ribs
 	UMaterialInstanceDynamic* Skin = SA::Mat(this, FLinearColor(0.05f, 0.045f, 0.045f), 0.55f);
 	UMaterialInstanceDynamic* Teeth = SA::Mat(this, FLinearColor(0.55f, 0.5f, 0.4f), 0.35f);
 	EyeMat = SA::Mat(this, FLinearColor(0.9f, 0.88f, 0.84f), 0.2f, FLinearColor(0.3f, 0.28f, 0.26f));
@@ -99,7 +99,7 @@ void ASAStalker::OnConstruction(const FTransform& Xf)
 void ASAStalker::BeginPlay()
 {
 	Super::BeginPlay();
-	SetActorHiddenInGame(true); // shows up after ActivateAfter seconds
+	SetActorHiddenInGame(true);
 	if (USoundBase* S = SA::Snd(TEXT("Presence")))
 	{
 		Breath->SetSound(S);
@@ -126,7 +126,7 @@ void ASAStalker::NewPose(float Close)
 	Head->SetRelativeRotation(FRotator(SA::Rand(-25.f, 5.f) - Close * 12.f, SA::Rand(-12.f, 12.f), Roll));
 	Jaw->SetRelativeRotation(FRotator(-SA::Rand(4.f, 18.f) - Close * 18.f, 0.f, SA::Rand(-4.f, 4.f)));
 
-	// far off the arms just hang. close up they come up at you (+pitch swings them forward)
+	// arms come up when its close (+pitch = forward)
 	const float Reach = Close * Close;
 	ArmL->SetRelativeRotation(FRotator(SA::Rand(-6.f, 10.f) + Reach * SA::Rand(30.f, 75.f), SA::Rand(-8.f, 8.f), SA::Rand(-12.f, 2.f)));
 	ArmR->SetRelativeRotation(FRotator(SA::Rand(-6.f, 10.f) + Reach * SA::Rand(30.f, 75.f), SA::Rand(-8.f, 8.f), SA::Rand(-2.f, 12.f)));
@@ -134,7 +134,7 @@ void ASAStalker::NewPose(float Close)
 
 void ASAStalker::UpdateEyes(ASACharacter* P, float dt)
 {
-	// eyeshine, only when the torch is on them. two dots at the end of a dark hall
+	// eyeshine
 	float Want = 0.02f;
 	float D = 600.f;
 	if (bJumpscare) Want = 1.f;
@@ -192,7 +192,7 @@ void ASAStalker::Lurch(ASACharacter* P, float Dist)
 	SetActorLocation(To, false, nullptr, ETeleportType::TeleportPhysics);
 	SetActorRotation(FRotator(0.f, (Goal - To).Rotation().Yaw, 0.f));
 	NewPose();
-	P->StartFlicker(SA::Rand(0.06f, 0.14f)); // light stutters every time it jumps
+	P->StartFlicker(SA::Rand(0.06f, 0.14f));
 	UGameplayStatics::PlaySoundAtLocation(this, SA::Snd(TEXT("Step")), To, 0.9f, SA::Rand(0.5f, 0.65f));
 }
 
@@ -212,7 +212,7 @@ bool ASAStalker::VisibleFrom(const ASACharacter* P, const FVector& Point) const
 
 bool ASAStalker::CanSee(const ASACharacter* P) const
 {
-	// "seen" = inside the flashlight cone, light is on, nothing in between
+	// seen = light on + in the cone + nothing in the way
 	if (P->FlashFactor < 0.45f) return false;
 	const FVector Eye = P->EyeLocation();
 	const FVector Chest = GetActorLocation() + FVector(0.f, 0.f, 40.f);
@@ -235,7 +235,7 @@ bool ASAStalker::TeleportNear(float MinPath, float MaxPath)
 	FVector Behind = FVector::ZeroVector, Other = FVector::ZeroVector;
 	bool bBehind = false, bOther = false;
 
-	// try a bunch of random spots, want one behind you that you cant see
+	// random spots, prefer behind you + out of sight
 	for (int i = 0; i < 80 && !bBehind; i++)
 	{
 		FNavLocation L;
@@ -266,14 +266,13 @@ void ASAStalker::OnCaughtPlayer(ASACharacter* P)
 	FVector Dir = (GetActorLocation() - Eye).GetSafeNormal2D();
 	if (Dir.IsNearlyZero()) Dir = P->EyeForward().GetSafeNormal2D();
 	SetActorRotation(FRotator(0.f, (-Dir).Rotation().Yaw, 0.f));
-	// bent over you, mouth open, arms round both sides
 	Body->SetRelativeRotation(FRotator(-16.f, 0.f, 0.f));
 	JumpHead = FRotator(-22.f, 0.f, SA::Rand(-25.f, 25.f));
 	Head->SetRelativeRotation(JumpHead);
 	Jaw->SetRelativeRotation(FRotator(-50.f, 0.f, 0.f));
 	ArmL->SetRelativeRotation(FRotator(80.f, 0.f, -25.f));
 	ArmR->SetRelativeRotation(FRotator(80.f, 0.f, 25.f));
-	// move it so the face is right in your face
+	// face right in front of the camera
 	const FVector Want = Eye + Dir * 42.f - FVector(0.f, 0.f, 4.f);
 	SetActorLocation(GetActorLocation() + (Want - FaceLocation()), false, nullptr, ETeleportType::TeleportPhysics);
 	Breath->SetVolumeMultiplier(1.f);
@@ -288,7 +287,6 @@ void ASAStalker::Tick(float DeltaSeconds)
 	if (!G || !P) return;
 	if (bJumpscare)
 	{
-		// twitching while it's in your face
 		UpdateEyes(P, dt);
 		TwitchT -= dt;
 		if (TwitchT <= 0.f)
@@ -350,14 +348,14 @@ void ASAStalker::Tick(float DeltaSeconds)
 		if (bSeen)
 		{
 			G->Nerve -= dt * (0.085f + (D < 600.f ? 0.15f : 0.f));
-			// staring doesnt save you either, it jerks closer. longer you stare = bigger/faster jumps
+			// stare too long and it jerks closer, faster the longer you look
 			StareT += dt;
 			StepT -= dt;
 			if (StepT <= 0.f && StareT > 0.6f)
 			{
 				const float K = FMath::Clamp((StareT - 0.6f) / 3.5f, 0.f, 1.f);
 				Lurch(P, FMath::Lerp(30.f, 110.f, K) * SA::Rand(0.8f, 1.2f));
-				StepT = FMath::Lerp(1.f, 0.22f, K) * SA::Rand(0.75f, 1.25f);
+				StepT = FMath::Lerp(1.f, 0.22f, K) * SA::Rand(0.75f, 1.25f); // min was 0.35, too easy to back off
 				if (!bEverLurched)
 				{
 					bEverLurched = true;
@@ -379,7 +377,6 @@ void ASAStalker::Tick(float DeltaSeconds)
 			RepathT = 0.3f;
 			AI->MoveToActor(P, 5.f, false, true, false);
 		}
-		// always facing you when you turn around
 		SetActorRotation(FRotator(0.f, (P->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0.f));
 	}
 
@@ -390,7 +387,7 @@ void ASAStalker::Tick(float DeltaSeconds)
 		return;
 	}
 
-	// lost track of it for a while -> bring it back, somewhere behind you
+	// lost it for a while -> put it back behind you
 	if (!bSeen && SinceSeen > 3.5f && PathDist > 2000.f)
 	{
 		TeleportNear(1200.f, 1600.f);

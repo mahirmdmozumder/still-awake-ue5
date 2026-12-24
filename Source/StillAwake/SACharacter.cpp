@@ -26,7 +26,7 @@ ASACharacter::ASACharacter()
 	Camera->bUsePawnControlRotation = true;
 	Camera->SetFieldOfView(80.f);
 
-	// flashlight isnt attached to the camera on purpose, it follows with a bit of lag (see UpdateFlashlight)
+	// not on the camera, lags behind it (UpdateFlashlight)
 	FlashPivot = CreateDefaultSubobject<USceneComponent>(TEXT("FlashPivot"));
 	FlashPivot->SetupAttachment(GetCapsuleComponent());
 	FlashPivot->SetUsingAbsoluteRotation(true);
@@ -47,6 +47,7 @@ ASACharacter::ASACharacter()
 	UCharacterMovementComponent* CM = GetCharacterMovement();
 	CM->MaxWalkSpeed = WalkSpeed;
 	CM->MaxAcceleration = 1400.f;
+	//CM->MaxAcceleration = 2048.f; // too snappy
 	CM->BrakingDecelerationWalking = 1600.f;
 	CM->GroundFriction = 7.f;
 	CM->bCanWalkOffLedges = true;
@@ -78,8 +79,7 @@ void ASACharacter::BeginPlay()
 	}
 }
 
-// -----------------------------------------------------------------------------
-// input. built in code so there are no input assets to keep track of
+// input all in code, didnt want a pile of IA_ assets
 
 static void Negate(FEnhancedActionKeyMapping& M, bool X, bool Y)
 {
@@ -210,8 +210,6 @@ void ASACharacter::GodKey()
 #endif
 }
 
-// -----------------------------------------------------------------------------
-
 FVector ASACharacter::EyeLocation() const { return Camera->GetComponentLocation(); }
 FVector ASACharacter::EyeForward() const { return Camera->GetForwardVector(); }
 
@@ -260,7 +258,7 @@ void ASACharacter::Tick(float DeltaSeconds)
 	if (bExhausted && Stamina > 0.5f) bExhausted = false;
 	MoveFwd = 0.f;
 
-	// head bob + footsteps. one full sin cycle = 2 steps (~140cm)
+	// head bob + steps
 	FVector CamOff = CamBase;
 	if (Speed > 20.f && GetCharacterMovement()->IsMovingOnGround())
 	{
@@ -279,7 +277,7 @@ void ASACharacter::Tick(float DeltaSeconds)
 		LastStepSin = s;
 	}
 
-	// jumpscare: stare at its face, shake, zoom in
+	// caught, lock onto its face + shake
 	if (G->State == ESAState::Caught && CaughtBy)
 	{
 		CaughtT += dt;
@@ -297,20 +295,18 @@ void ASACharacter::Tick(float DeltaSeconds)
 
 void ASACharacter::UpdateFlashlight(float dt, float Fear)
 {
-	// lags behind where you look, like holding it in your hand
-	// aimed a few deg low, otherwise the ceiling always gets the hotspot
+	// lags like its in your hand. aimed down a bit or the ceiling gets the hotspot
 	const FRotator Want = Camera->GetComponentRotation() + FRotator(-4.f, 0.f, 0.f);
 	FlashRot = FMath::RInterpTo(FlashRot, Want, dt, 9.f);
 	const FVector Hand = Camera->GetComponentLocation() + Want.RotateVector(FVector(12.f, 16.f, -18.f));
 	FlashPivot->SetWorldLocationAndRotation(Hand, FlashRot);
 
-	// up close the beam blows everything out to white (inverse square...)
-	// so fake your eyes adjusting: dim it when it's pointed at something near
+	// everything close went pure white so dim it when theres something near
 	float Near = 400.f;
 	if (CaughtBy) Near = 55.f;
 	else
 	{
-		// middle + both edges of the cone, hugging a wall still blew out with just one
+		// 3 traces, 1 wasnt enough next to walls
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FlashNear), false, this);
 		const FVector From = Flashlight->GetComponentLocation();
@@ -370,7 +366,7 @@ void ASACharacter::UpdatePost(float dt)
 	FPostProcessSettings& PP = Camera->PostProcessSettings;
 	Camera->PostProcessBlendWeight = 1.f;
 
-	// manual exposure so the dark actually stays dark
+	// manual, auto exposure kept brightening the dark
 	PP.bOverride_AutoExposureMethod = true;
 	PP.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
 	PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
