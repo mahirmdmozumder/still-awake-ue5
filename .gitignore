@@ -1,0 +1,16 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.sln
+*.suo
+*.VC.db
+*.opensdf
+*.sdf
+Content/Developers/
+Content/Collections/
+Packaged/
+*.zip
+Build/
+__pycache__/
